@@ -1,0 +1,29 @@
+# Data / artefactos
+data/
+*.parquet
+*.csv
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+.python-version
+
+# Databricks
+.databricks/
+.databrickscfg
+
+# IDE
+.vscode/
+.idea/
+.DS_Store
+
+# Temp
+*.log
+.env
+.env.local
+
+# Demo private notes
+docs/demo_script.md

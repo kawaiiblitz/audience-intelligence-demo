@@ -1,0 +1,698 @@
+{
+  "datasets": [
+    {
+      "name": "ds_population",
+      "displayName": "Population (raw)",
+      "queryLines": [
+        "SELECT * FROM serverless_stable_rtpa_catalog.audience_intelligence_mx.population_attributes"
+      ]
+    },
+    {
+      "name": "ds_intent_counts",
+      "displayName": "Intent counts",
+      "queryLines": [
+        "\nSELECT 'Intenci\u00f3n EV' AS intent, SUM(CASE WHEN ev_intent THEN 1 ELSE 0 END) AS clientes FROM serverless_stable_rtpa_catalog.audience_intelligence_mx.population_attributes\nUNION ALL SELECT 'Compra de casa', SUM(CASE WHEN home_buyer_intent THEN 1 ELSE 0 END) FROM serverless_stable_rtpa_catalog.audience_intelligence_mx.population_attributes\nUNION ALL SELECT 'Educaci\u00f3n hijos', SUM(CASE WHEN child_education_planning THEN 1 ELSE 0 END) FROM serverless_stable_rtpa_catalog.audience_intelligence_mx.population_attributes\nUNION ALL SELECT 'Planeaci\u00f3n retiro', SUM(CASE WHEN retirement_planning THEN 1 ELSE 0 END) FROM serverless_stable_rtpa_catalog.audience_intelligence_mx.population_attributes\nUNION ALL SELECT 'Crypto investor', SUM(CASE WHEN crypto_investor THEN 1 ELSE 0 END) FROM serverless_stable_rtpa_catalog.audience_intelligence_mx.population_attributes\nUNION ALL SELECT 'Viajero internacional', SUM(CASE WHEN international_traveler THEN 1 ELSE 0 END) FROM serverless_stable_rtpa_catalog.audience_intelligence_mx.population_attributes\n"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "4820bbcf",
+      "displayName": "Overview",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layout": [
+        {
+          "widget": {
+            "name": "0ab71724",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_population",
+                  "fields": [
+                    {
+                      "name": "count(*)",
+                      "expression": "COUNT(`*`)"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "count(*)",
+                  "displayName": "Total clientes"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Total clientes"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 1,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "b634b668",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_population",
+                  "fields": [
+                    {
+                      "name": "avg(income_monthly_mxn)",
+                      "expression": "AVG(`income_monthly_mxn`)"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "avg(income_monthly_mxn)",
+                  "displayName": "Ingreso promedio MXN"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Ingreso promedio MXN"
+              }
+            }
+          },
+          "position": {
+            "x": 1,
+            "y": 0,
+            "width": 1,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "207891ac",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_population",
+                  "fields": [
+                    {
+                      "name": "avg(credit_score)",
+                      "expression": "AVG(`credit_score`)"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "avg(credit_score)",
+                  "displayName": "Credit score promedio"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Credit score promedio"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 0,
+            "width": 1,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "27134b70",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_population",
+                  "fields": [
+                    {
+                      "name": "avg(ltv_score)",
+                      "expression": "AVG(`ltv_score`)"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "avg(ltv_score)",
+                  "displayName": "LTV promedio"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "LTV promedio"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 0,
+            "width": 1,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "cb348633",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_population",
+                  "fields": [
+                    {
+                      "name": "avg(churn_risk_score)",
+                      "expression": "AVG(`churn_risk_score`)"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "avg(churn_risk_score)",
+                  "displayName": "Churn risk promedio"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Churn risk promedio"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 0,
+            "width": 1,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "5ce08081",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_population",
+                  "fields": [
+                    {
+                      "name": "avg(num_products)",
+                      "expression": "AVG(`num_products`)"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "avg(num_products)",
+                  "displayName": "Productos promedio"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Productos promedio"
+              }
+            }
+          },
+          "position": {
+            "x": 5,
+            "y": 0,
+            "width": 1,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "1de00126",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_population",
+                  "fields": [
+                    {
+                      "name": "lifecycle_stage",
+                      "expression": "`lifecycle_stage`"
+                    },
+                    {
+                      "name": "count(consumer_id)",
+                      "expression": "COUNT(`consumer_id`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "lifecycle_stage",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "y-reversed"
+                    }
+                  },
+                  "displayName": "lifecycle_stage"
+                },
+                "y": {
+                  "fieldName": "count(consumer_id)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "COUNT of consumer_id"
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Distribuci\u00f3n por lifecycle stage"
+              },
+              "mark": {
+                "colors": [
+                  "#FF3621",
+                  "#00A972",
+                  "#FFAB00",
+                  "#8BCAE7",
+                  "#AB4057",
+                  "#A78BFA"
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 3,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "5cb74817",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_population",
+                  "fields": [
+                    {
+                      "name": "persona_tag",
+                      "expression": "`persona_tag`"
+                    },
+                    {
+                      "name": "count(consumer_id)",
+                      "expression": "COUNT(`consumer_id`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "persona_tag",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "y-reversed"
+                    }
+                  },
+                  "displayName": "persona_tag"
+                },
+                "y": {
+                  "fieldName": "count(consumer_id)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "COUNT of consumer_id"
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Distribuci\u00f3n por persona"
+              },
+              "mark": {
+                "colors": [
+                  "#FFAB00",
+                  "#00A972",
+                  "#FF3621",
+                  "#8BCAE7",
+                  "#AB4057",
+                  "#99DDB4",
+                  "#FCA4A1",
+                  "#919191",
+                  "#BF7080"
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 2,
+            "width": 3,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "fad688be",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_population",
+                  "fields": [
+                    {
+                      "name": "income_bracket",
+                      "expression": "`income_bracket`"
+                    },
+                    {
+                      "name": "count(consumer_id)",
+                      "expression": "COUNT(`consumer_id`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "income_bracket",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "y-reversed"
+                    }
+                  },
+                  "displayName": "income_bracket"
+                },
+                "y": {
+                  "fieldName": "count(consumer_id)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "COUNT of consumer_id"
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Distribuci\u00f3n por segmento socioecon\u00f3mico"
+              },
+              "mark": {
+                "colors": [
+                  "#FF3621",
+                  "#FFAB00",
+                  "#00A972"
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 6,
+            "width": 3,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "1ddb994c",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_population",
+                  "fields": [
+                    {
+                      "name": "state",
+                      "expression": "`state`"
+                    },
+                    {
+                      "name": "count(consumer_id)",
+                      "expression": "COUNT(`consumer_id`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "state",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "y-reversed"
+                    }
+                  },
+                  "displayName": "state"
+                },
+                "y": {
+                  "fieldName": "count(consumer_id)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "COUNT of consumer_id"
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Top estados por # clientes"
+              },
+              "mark": {
+                "colors": [
+                  "#FFAB00",
+                  "#00A972",
+                  "#FF3621",
+                  "#8BCAE7",
+                  "#AB4057",
+                  "#99DDB4",
+                  "#FCA4A1",
+                  "#919191",
+                  "#BF7080"
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 6,
+            "width": 3,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "4b3a9643",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_intent_counts",
+                  "fields": [
+                    {
+                      "name": "intent",
+                      "expression": "`intent`"
+                    },
+                    {
+                      "name": "sum(clientes)",
+                      "expression": "SUM(`clientes`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "intent",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "y-reversed"
+                    }
+                  },
+                  "displayName": "intent"
+                },
+                "y": {
+                  "fieldName": "sum(clientes)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "SUM of clientes"
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Audiencias clave (intent + lifestyle)"
+              },
+              "mark": {
+                "colors": [
+                  "#FFAB00",
+                  "#00A972",
+                  "#FF3621",
+                  "#8BCAE7",
+                  "#AB4057",
+                  "#99DDB4",
+                  "#FCA4A1",
+                  "#919191",
+                  "#BF7080"
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 10,
+            "width": 3,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "aa9875bc",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_population",
+                  "fields": [
+                    {
+                      "name": "preferred_channel",
+                      "expression": "`preferred_channel`"
+                    },
+                    {
+                      "name": "count(consumer_id)",
+                      "expression": "COUNT(`consumer_id`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "preferred_channel",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "y-reversed"
+                    }
+                  },
+                  "displayName": "preferred_channel"
+                },
+                "y": {
+                  "fieldName": "count(consumer_id)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "COUNT of consumer_id"
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Canal preferido"
+              },
+              "mark": {
+                "colors": [
+                  "#FF3621",
+                  "#00A972",
+                  "#FFAB00",
+                  "#8BCAE7",
+                  "#919191"
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 10,
+            "width": 3,
+            "height": 4
+          }
+        }
+      ]
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED"
+    },
+    "applyModeEnabled": false
+  }
+}

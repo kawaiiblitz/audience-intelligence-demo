@@ -1,0 +1,21 @@
+command:
+  - "uvicorn"
+  - "main:app"
+  - "--host"
+  - "0.0.0.0"
+  - "--port"
+  - "8000"
+
+env:
+  - name: "DATABRICKS_WAREHOUSE_ID"
+    value: "960301858d2768fd"
+  - name: "LLM_ENDPOINT"
+    value: "databricks-claude-sonnet-4"
+  - name: "GENIE_SPACE_ID"
+    value: "01f14d6f8681134d916538e304d9054a"
+  - name: "DASHBOARD_ID"
+    value: "01f14d5cee0810c59d13f1ed7707ff79"
+  - name: "CATALOG"
+    value: "serverless_stable_rtpa_catalog"
+  - name: "SCHEMA"
+    value: "audience_intelligence_mx"

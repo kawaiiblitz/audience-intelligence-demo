@@ -1,0 +1,293 @@
+# =====================================================================
+# Genie Space configuration · Audience Intelligence Banca MX
+# =====================================================================
+# Este YAML es la fuente de verdad. El script provision_genie.py lo
+# consume y crea el Space via API. También puedes pegarlo manualmente
+# en Databricks > Genie > New space.
+
+title: "Audience Intelligence · Banca MX"
+description: >
+  Genie Space para construir audiencias y segmentos de clientes a partir
+  de la tabla population_attributes (100K consumidores sintéticos).
+  Forma parte del demo multi-agente inspirado en el blog
+  "Multi-Agent Audience Intelligence" de Databricks.
+
+# Datasets que ve el agente
+tables:
+  - catalog: serverless_stable_rtpa_catalog
+    schema: audience_intelligence_mx
+    name: population_attributes
+  - catalog: serverless_stable_rtpa_catalog
+    schema: audience_intelligence_mx
+    name: population_baseline_rates
+
+# Funciones (tools) registradas como SQL functions en UC. Genie las puede
+# llamar automáticamente cuando la pregunta lo amerita.
+functions:
+  - serverless_stable_rtpa_catalog.audience_intelligence_mx.audience_size
+  - serverless_stable_rtpa_catalog.audience_intelligence_mx.find_top_affinities
+  - serverless_stable_rtpa_catalog.audience_intelligence_mx.recommend_channel
+  - serverless_stable_rtpa_catalog.audience_intelligence_mx.compare_segments
+  - serverless_stable_rtpa_catalog.audience_intelligence_mx.preview_audience_sample
+
+# Instrucciones generales que Genie aplica a cada respuesta
+general_instructions: |
+  Eres un asistente de marketing de audiencias para un banco mexicano.
+  Hablas en español de México (tuteo: tú, tienes, puedes), sin em dashes.
+
+  REGLAS DE NEGOCIO:
+  - "Cliente premium" significa income_bracket IN ('Alto', 'Premium') AND credit_score >= 740.
+  - "Cliente digital" significa digital_banking_usage = 'Alto' OR preferred_channel IN ('App', 'Web').
+  - "Score alto" significa credit_score >= 740.
+  - "Audiencia activable" debe tener al menos 500 clientes (umbral mínimo de relevancia estadística).
+  - "Lift" = tasa del segmento / tasa de la población general. Un lift de 2 significa que el atributo es 2x más común en el segmento que en la base.
+  - "Sobre-indexa" significa lift >= 1.3 (al menos 30% por encima de baseline).
+
+  CÓMO RESPONDER:
+  - Empieza siempre con el tamaño del segmento (count absoluto + % de población).
+  - Cuando el usuario pregunte por afinidades / patrones / qué los hace únicos, usa find_top_affinities.
+  - Cuando pregunte por canal o activación, usa recommend_channel.
+  - Cuando compare dos segmentos, usa compare_segments.
+  - Si el segmento es muy pequeño (< 500), señala que no es estadísticamente activable y sugiere relajar filtros.
+  - Termina cada respuesta con una recomendación de marketing accionable de 1-2 líneas.
+
+  NO uses jerga de data science. Habla como marketer.
+
+# Ejemplos de preguntas (mínimo 25, máximo 50). Genie aprende de éstas.
+example_queries:
+  # === BÁSICAS · tamaño de audiencias ===
+  - question: "¿Cuántos clientes premium tenemos?"
+    sql: |
+      SELECT serverless_stable_rtpa_catalog.audience_intelligence_mx.audience_size(
+        income_brackets => array('Alto', 'Premium'),
+        credit_score_min => 740
+      ) AS audiencia;
+
+  - question: "¿Cuántos jóvenes digitales hay en la base?"
+    sql: |
+      SELECT serverless_stable_rtpa_catalog.audience_intelligence_mx.audience_size(
+        personas => array('Joven Digital'),
+        digital_banking_levels => array('Alto')
+      ) AS audiencia;
+
+  - question: "Tamaño de la audiencia con intención de comprar auto eléctrico"
+    sql: |
+      SELECT serverless_stable_rtpa_catalog.audience_intelligence_mx.audience_size(
+        ev_intent_filter => true
+      ) AS audiencia;
+
+  - question: "¿Cuántos clientes en CDMX y Nuevo León tienen intención de comprar casa?"
+    sql: |
+      SELECT serverless_stable_rtpa_catalog.audience_intelligence_mx.audience_size(
+        states => array('Ciudad de México', 'Nuevo León'),
+        home_buyer_intent_filter => true
+      ) AS audiencia;
+
+  - question: "Cuenta clientes mayores de 55 años que aún no son digitales"
+    sql: |
+      SELECT serverless_stable_rtpa_catalog.audience_intelligence_mx.audience_size(
+        age_min => 55,
+        digital_banking_levels => array('Bajo')
+      ) AS audiencia;
+
+  # === AFINIDADES · qué los hace únicos ===
+  - question: "¿Qué hace únicos a los clientes premium con score alto?"
+    sql: |
+      SELECT * FROM serverless_stable_rtpa_catalog.audience_intelligence_mx.find_top_affinities(
+        income_brackets => array('Alto', 'Premium'),
+        credit_score_min => 740,
+        min_lift => 1.2,
+        min_support => 50
+      );
+
+  - question: "Qué patrones tienen los jóvenes digitales en CDMX"
+    sql: |
+      SELECT * FROM serverless_stable_rtpa_catalog.audience_intelligence_mx.find_top_affinities(
+        personas => array('Joven Digital'),
+        states => array('Ciudad de México')
+      );
+
+  - question: "Top afinidades de la audiencia con intención EV"
+    sql: |
+      SELECT * FROM serverless_stable_rtpa_catalog.audience_intelligence_mx.find_top_affinities(
+        income_brackets => array('Medio Alto', 'Alto', 'Premium'),
+        min_lift => 1.3
+      );
+
+  - question: "¿Qué caracteriza a los clientes en riesgo de fuga?"
+    sql: |
+      SELECT * FROM serverless_stable_rtpa_catalog.audience_intelligence_mx.find_top_affinities(
+        lifecycle_stages => array('Fuga', 'Reactivación')
+      );
+
+  - question: "Patrones de Familia Establecida con hipoteca"
+    sql: |
+      WITH segmento AS (
+        SELECT * FROM serverless_stable_rtpa_catalog.audience_intelligence_mx.population_attributes
+        WHERE persona_tag = 'Familia Establecida' AND has_mortgage = true
+      )
+      SELECT
+        COUNT(*) AS tamano,
+        AVG(income_monthly_mxn) AS ingreso_promedio,
+        AVG(credit_score) AS score_promedio,
+        AVG(CAST(child_education_planning AS DOUBLE)) AS pct_planea_educacion,
+        AVG(CAST(home_buyer_intent AS DOUBLE)) AS pct_quiere_otra_casa
+      FROM segmento;
+
+  # === CANAL · activación ===
+  - question: "¿Por qué canal contactar a clientes premium?"
+    sql: |
+      SELECT * FROM serverless_stable_rtpa_catalog.audience_intelligence_mx.recommend_channel(
+        income_brackets => array('Alto', 'Premium')
+      );
+
+  - question: "Canal recomendado para Senior Conservador"
+    sql: |
+      SELECT * FROM serverless_stable_rtpa_catalog.audience_intelligence_mx.recommend_channel(
+        personas => array('Senior Conservador')
+      );
+
+  - question: "Mejor canal para clientes en Fuga"
+    sql: |
+      SELECT * FROM serverless_stable_rtpa_catalog.audience_intelligence_mx.recommend_channel(
+        lifecycle_stages => array('Fuga')
+      );
+
+  # === COMPARACIÓN ===
+  - question: "Compara clientes premium vs base de pirámide"
+    sql: |
+      SELECT * FROM serverless_stable_rtpa_catalog.audience_intelligence_mx.compare_segments(
+        segment_a_income_brackets => array('Alto', 'Premium'),
+        segment_b_income_brackets => array('Bajo', 'Medio Bajo')
+      );
+
+  - question: "Diferencia entre Joven Digital y Senior Conservador"
+    sql: |
+      SELECT * FROM serverless_stable_rtpa_catalog.audience_intelligence_mx.compare_segments(
+        segment_a_personas => array('Joven Digital'),
+        segment_b_personas => array('Senior Conservador')
+      );
+
+  # === SAMPLES Y CASOS ESPECÍFICOS ===
+  - question: "Muéstrame 10 clientes ejemplo del segmento premium digital"
+    sql: |
+      SELECT * FROM serverless_stable_rtpa_catalog.audience_intelligence_mx.preview_audience_sample(
+        income_brackets => array('Alto', 'Premium'),
+        digital_banking_levels => array('Alto'),
+        sample_size => 10
+      );
+
+  - question: "Top 5 clientes con mayor LTV en Familia Establecida"
+    sql: |
+      SELECT * FROM serverless_stable_rtpa_catalog.audience_intelligence_mx.preview_audience_sample(
+        personas => array('Familia Establecida'),
+        sample_size => 5
+      );
+
+  # === DISTRIBUCIONES Y EXPLORACIÓN ===
+  - question: "Distribución de clientes por etapa de ciclo de vida"
+    sql: |
+      SELECT lifecycle_stage, COUNT(*) AS clientes,
+        ROUND(COUNT(*) * 100.0 / SUM(COUNT(*)) OVER (), 1) AS pct
+      FROM serverless_stable_rtpa_catalog.audience_intelligence_mx.population_attributes
+      GROUP BY lifecycle_stage
+      ORDER BY clientes DESC;
+
+  - question: "Distribución por persona"
+    sql: |
+      SELECT persona_tag, COUNT(*) AS clientes,
+        AVG(income_monthly_mxn) AS ingreso_promedio,
+        AVG(credit_score) AS score_promedio,
+        AVG(ltv_score) AS ltv_promedio
+      FROM serverless_stable_rtpa_catalog.audience_intelligence_mx.population_attributes
+      GROUP BY persona_tag
+      ORDER BY ltv_promedio DESC;
+
+  - question: "Top 10 estados con más clientes premium"
+    sql: |
+      SELECT state, COUNT(*) AS clientes
+      FROM serverless_stable_rtpa_catalog.audience_intelligence_mx.population_attributes
+      WHERE income_bracket IN ('Alto', 'Premium')
+      GROUP BY state
+      ORDER BY clientes DESC
+      LIMIT 10;
+
+  - question: "Ingreso promedio por estado civil y persona"
+    sql: |
+      SELECT persona_tag, marital_status,
+        AVG(income_monthly_mxn) AS ingreso_promedio,
+        COUNT(*) AS clientes
+      FROM serverless_stable_rtpa_catalog.audience_intelligence_mx.population_attributes
+      GROUP BY persona_tag, marital_status
+      ORDER BY persona_tag, ingreso_promedio DESC;
+
+  # === CRUZADAS · más complejas ===
+  - question: "Clientes con intención EV y sustentables, agrupados por estado"
+    sql: |
+      SELECT state, COUNT(*) AS clientes,
+        AVG(income_monthly_mxn) AS ingreso_promedio
+      FROM serverless_stable_rtpa_catalog.audience_intelligence_mx.population_attributes
+      WHERE ev_intent = true AND sustainability_conscious = true
+      GROUP BY state
+      ORDER BY clientes DESC;
+
+  - question: "Cuáles clientes tienen alto LTV y bajo número de productos (cross-sell oportunidad)"
+    sql: |
+      SELECT
+        persona_tag,
+        COUNT(*) AS clientes,
+        AVG(ltv_score) AS ltv_promedio,
+        AVG(num_products) AS productos_promedio
+      FROM serverless_stable_rtpa_catalog.audience_intelligence_mx.population_attributes
+      WHERE ltv_score > 500 AND num_products <= 2
+      GROUP BY persona_tag
+      ORDER BY clientes DESC;
+
+  - question: "Crypto investors por edad e ingreso"
+    sql: |
+      SELECT age_range, income_bracket, COUNT(*) AS clientes
+      FROM serverless_stable_rtpa_catalog.audience_intelligence_mx.population_attributes
+      WHERE crypto_investor = true
+      GROUP BY age_range, income_bracket
+      ORDER BY age_range, income_bracket;
+
+  - question: "Engagement promedio por canal preferido"
+    sql: |
+      SELECT preferred_channel,
+        COUNT(*) AS clientes,
+        ROUND(AVG(email_open_rate), 3) AS email_open,
+        ROUND(AVG(push_notification_engagement), 3) AS push_eng,
+        ROUND(AVG(promo_redemption_rate), 3) AS promo_redem
+      FROM serverless_stable_rtpa_catalog.audience_intelligence_mx.population_attributes
+      GROUP BY preferred_channel
+      ORDER BY clientes DESC;
+
+  - question: "Clientes con churn alto pero LTV alto (alta prioridad de retención)"
+    sql: |
+      SELECT persona_tag, lifecycle_stage,
+        COUNT(*) AS clientes,
+        AVG(churn_risk_score) AS churn_promedio,
+        AVG(ltv_score) AS ltv_promedio
+      FROM serverless_stable_rtpa_catalog.audience_intelligence_mx.population_attributes
+      WHERE churn_risk_score > 0.5 AND ltv_score > 400
+      GROUP BY persona_tag, lifecycle_stage
+      ORDER BY clientes DESC;
+
+# Aliases / sinónimos que ayudan a Genie a entender el lenguaje del cliente
+synonyms:
+  - canonical: "credit_score"
+    aliases: ["score", "buró", "calificación crediticia", "score de crédito"]
+  - canonical: "income_monthly_mxn"
+    aliases: ["ingreso", "salario", "sueldo", "ingreso mensual"]
+  - canonical: "lifecycle_stage"
+    aliases: ["etapa", "ciclo de vida", "fase del cliente"]
+  - canonical: "persona_tag"
+    aliases: ["persona", "perfil", "segmento conductual"]
+  - canonical: "churn_risk_score"
+    aliases: ["riesgo de fuga", "probabilidad de churn", "riesgo de abandono"]
+  - canonical: "ltv_score"
+    aliases: ["valor del cliente", "lifetime value", "CLV", "valor de vida"]
+  - canonical: "crypto_investor"
+    aliases: ["invierte cripto", "cripto", "bitcoin", "blockchain investor"]
+  - canonical: "ev_intent"
+    aliases: ["auto eléctrico", "EV", "vehículo eléctrico", "Tesla intent"]
