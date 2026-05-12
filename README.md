@@ -116,17 +116,16 @@ databricks apps deploy audience-intelligence \
 - **Filtros tipados**: cada UC function usa `ARRAY<STRING>` / `INT` / `BOOLEAN` con `DEFAULT NULL` y `array_contains` en lugar de SQL dinámico. Esto evita inyección y permite que Genie / el LLM las invoquen con type safety.
 - **Lift = segment_rate / baseline_rate**: la view `population_baseline_rates` precalcula los baselines, así `find_top_affinities` se mantiene como una sola UC function sin necesidad de joins externos.
 - **Determinismo + LLM**: las herramientas son SQL puro (deterministas, gobernadas en UC). El LLM solo decide qué tool llamar y cómo redactar. Cero alucinación de números.
-- **Sin lift por boolean filter cuando el segmento se define por ese atributo**: `find_top_affinities` retorna `ev_intent` con lift 5.6x si filtras por `ev_intent=true`, lo cual es esperado y útil para que el cliente vea que el agente está cuando sí.
+- **Self-reference filter en affinities**: `find_top_affinities` retorna el atributo del filtro con lift alto si filtras por él (ej. `ev_intent=true` retorna `ev_intent` con lift 5.6x). Es matemáticamente correcto y sirve como validación de que el filtro está aplicado. En producción se puede ocultar para enfocar al usuario en los insights no triviales.
 
-## Limitaciones conocidas
+## Cómo aplicarlo a tu data
 
-- Genie Space se crea desde la UI (la API REST de Genie spaces no expone create vía SDK estable). El archivo `notebooks/genie_paste/example_queries.md` está listo para copiar.
-- El segmento "Premium con score alto" da apenas 64 personas en 100K. Para una demo más rica con ese segmento, sube `N` en `generate_population.py` a 1M o sube los pesos de la distribución de income.
-- La función `compare_segments` no se incluye en los presets del frontend (solo está disponible vía chat o llamada directa al agente).
+Este repo está diseñado como **plantilla**. Para adaptarlo a tu población real:
 
-## Bug fixes aplicados al diseño original
+1. Reemplaza `scripts/generate_population.py` con un script ETL que lee de tus fuentes y materializa `<tu_catalog>.<tu_schema>.population_attributes`. Ajusta el set de columnas a las que ya tienes.
+2. Actualiza `sql/01_create_population_table.sql` y `sql/02_uc_functions.sql` para usar tus columnas reales y tus reglas de negocio (definiciones de "premium", "digital", "activable", etc.).
+3. Edita `notebooks/genie_paste/instructions.md` con tu glosario y reglas.
+4. Ajusta `app/app.yaml` con tu `WAREHOUSE_ID`, `LLM_ENDPOINT`, `GENIE_SPACE_ID`, catalog y schema.
+5. Corre los pasos de "Cómo levantarlo" arriba.
 
-1. UC functions con default NULL requieren `array_contains` en vez de `IN UNNEST` (corregido en `02_uc_functions.sql`).
-2. `LIMIT` no acepta expresiones con parámetros; reemplazamos con `ROW_NUMBER() OVER ... WHERE rn <= COALESCE(sample_size, 10)`.
-3. Delta clustering por columnas más allá de la col 32 requiere `delta.dataSkippingNumIndexedCols = 64` en TBLPROPERTIES.
-4. Cada statement del SQL Statements API corre en sesión nueva; los `USE CATALOG` / `USE SCHEMA` se pierden. Solución: nombres totalmente calificados en todos los CREATE/ALTER.
+El patrón multi-agente (Supervisor → Tools → Synthesis) y la estructura de UC functions son agnósticos a la industria; lo único que cambia es el set de atributos y las reglas semánticas.
